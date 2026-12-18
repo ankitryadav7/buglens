@@ -1,0 +1,33 @@
+name: BugLens PR Review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build BugLens
+        run: ./mvnw -B package -DskipTests
+
+      - name: Review pull request and post inline comments
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BUGLENS_REPO_PATH: .
+          PR_REVIEW_ENABLED: 'true'
+        run: java -jar target/buglens-0.1.0-SNAPSHOT.jar --spring.main.web-application-type=none
