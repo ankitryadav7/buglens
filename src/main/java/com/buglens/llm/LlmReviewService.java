@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  *    (a model can invent line numbers; those would put comments in the wrong place)
  *  - a reply that is not valid JSON gives no findings instead of crashing the review
  *  - at most MAX_FINDINGS_PER_FILE per file, so one noisy reply can't flood a PR
+ *  - if the API call fails for one file, that file is skipped; static findings still get posted
  */
 public class LlmReviewService {
 
@@ -44,7 +45,13 @@ public class LlmReviewService {
             if (!file.isJava() || file.binary() || file.addedLines().isEmpty()) {
                 continue;
             }
-            String reply = client.complete(buildPrompt(file));
+            String reply;
+            try {
+                reply = client.complete(buildPrompt(file));
+            } catch (RuntimeException e) {
+                // rate limit (429), network error, etc.: skip this file, keep the rest of the review
+                continue;
+            }
             findings.addAll(parseReply(file, reply));
         }
         return findings;

@@ -9,7 +9,10 @@ permissions:
 
 jobs:
   review:
+    # Fork PRs get a read-only token and no secrets, so posting a review would fail.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 

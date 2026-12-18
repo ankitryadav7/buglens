@@ -2,13 +2,13 @@
 
 AI-assisted code reviewer for Java pull requests. Java 21 + Spring Boot 3.5.
 
-Built step by step (129 JUnit 5 tests passing):
+Built step by step (131 JUnit 5 tests passing):
 
 - [x] Step 1: Spring Boot skeleton, health endpoint, GitHub Actions CI
 - [x] Step 2: `DiffParserService` — parses a unified diff into files, hunks and line numbers
 - [x] Step 3: `StaticAnalysisService` — 6 line-based rules (`String ==`, empty catch, `printStackTrace`, `System.out`, hard-coded secret, `BigDecimal(double)`) on added Java lines; `POST /api/review/static`
 - [x] Step 4: `LlmReviewService` + `GeminiClient` (Gemini free tier). Keeps only line numbers that were really added, ignores non-JSON replies, max 5 findings per file; `POST /api/review/full`
-- [x] Step 5: `FixApplier`, `TestRunner`, `MavenTestRunner`, `FixVerificationService` — copies repo to a temp directory, applies the suggested fix if line N still matches (stale-diff check), runs `./mvnw -q test` with a timeout, returns `VERIFIED` / `FAILED` / `NOT_APPLIED`
+- [x] Step 5: `FixApplier`, `TestRunner`, `MavenTestRunner`, `FixVerificationService` — copies repo to a temp directory, applies the suggested fix if line N still matches (stale-diff check), runs `./mvnw -q test` with a timeout and with GITHUB_TOKEN / GEMINI_API_KEY removed from its environment, returns `VERIFIED` / `FAILED` / `NOT_APPLIED`
 - [x] Step 6: `GitHubClient`, `ReviewCommentFormatter`, `PrReviewService`, `PrReviewRunner`, and `.github/workflows/buglens-pr.yml` — posts one inline review where only `VERIFIED` LLM fixes get a GitHub `suggestion` block
 - [x] Step 7: Multi-stage `Dockerfile` (JDK 21 build, JRE 21 non-root runtime) + CI `docker build .` job
 

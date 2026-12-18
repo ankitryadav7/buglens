@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.stereotype.Component;
@@ -21,6 +23,15 @@ public class MavenTestRunner implements TestRunner {
     static final List<String> DEFAULT_COMMAND = List.of("./mvnw", "-q", "test");
     static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(2);
     private static final int MAX_OUTPUT_CHARS = 2000;
+
+    /**
+     * The tests we run come from the pull request, i.e. code we do not trust.
+     * They must not see BugLens's own secrets, so these are removed from the
+     * child process environment.
+     */
+    static final Set<String> SECRET_ENV_VARS = Set.of(
+            "GITHUB_TOKEN", "GH_TOKEN", "GEMINI_API_KEY",
+            "ACTIONS_RUNTIME_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_URL");
 
     private final List<String> command;
     private final Duration timeout;
@@ -49,6 +60,7 @@ public class MavenTestRunner implements TestRunner {
                     .directory(repoDir.toFile())
                     .redirectErrorStream(true)
                     .redirectOutput(outputFile.toFile());
+            removeSecrets(builder.environment());
 
             Process process = builder.start();
             boolean finished = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
@@ -75,6 +87,10 @@ public class MavenTestRunner implements TestRunner {
                 }
             }
         }
+    }
+
+    static void removeSecrets(Map<String, String> env) {
+        env.keySet().removeAll(SECRET_ENV_VARS);
     }
 
     private static String readTail(Path file) throws IOException {

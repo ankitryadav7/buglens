@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -61,5 +63,15 @@ class MavenTestRunnerTest {
         assertThat(result.passed()).isFalse();
         assertThat(result.timedOut()).isTrue();
         assertThat(result.output()).contains("timed out");
+    }
+
+    @Test
+    void secretsAreRemovedFromChildEnvironment() {
+        Map<String, String> env = new HashMap<>(Map.of(
+                "GITHUB_TOKEN", "ghs_x", "GEMINI_API_KEY", "k", "PATH", "/usr/bin", "JAVA_HOME", "/jdk"));
+
+        MavenTestRunner.removeSecrets(env);
+
+        assertThat(env).containsOnlyKeys("PATH", "JAVA_HOME");
     }
 }

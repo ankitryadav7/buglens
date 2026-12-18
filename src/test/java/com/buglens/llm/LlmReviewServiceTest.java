@@ -144,4 +144,13 @@ class LlmReviewServiceTest {
 
         assertThat(llm.prompts).isEmpty();
     }
+
+    @Test
+    void apiErrorSkipsFileInsteadOfFailingReview() {
+        LlmClient failing = prompt -> {
+            throw new IllegalStateException("429 Too Many Requests");
+        };
+
+        assertThat(new LlmReviewService(failing, new ObjectMapper()).review(files)).isEmpty();
+    }
 }

@@ -11,6 +11,7 @@ import com.buglens.diff.FileDiff;
 import com.buglens.llm.LlmReviewService;
 import com.buglens.verify.FixVerificationService;
 import com.buglens.verify.VerificationResult;
+import com.buglens.verify.VerificationStatus;
 
 /**
  * End-to-end PR review flow:
@@ -18,6 +19,9 @@ import com.buglens.verify.VerificationResult;
  * verify LLM fixes with JUnit -> post one GitHub review with inline comments.
  */
 public class PrReviewService {
+
+    /** Each verification runs the whole test suite, so cap it to keep CI time sane. */
+    static final int MAX_VERIFICATIONS = 5;
 
     private final GitHubClient gitHub;
     private final DiffParserService diffParser;
@@ -52,8 +56,16 @@ public class PrReviewService {
         }
 
         if (llmReview != null) {
+            int verificationsRun = 0;
             for (Finding finding : llmReview.review(files)) {
-                VerificationResult result = verifier.verify(repoRoot, finding);
+                VerificationResult result;
+                if (verificationsRun < MAX_VERIFICATIONS) {
+                    result = verifier.verify(repoRoot, finding);
+                    verificationsRun++;
+                } else {
+                    result = new VerificationResult(finding, VerificationStatus.NOT_APPLIED,
+                            "verification limit of " + MAX_VERIFICATIONS + " reached");
+                }
                 if (ReviewCommentFormatter.isVerifiedLlmFix(result)) {
                     verifiedCount++;
                 }
